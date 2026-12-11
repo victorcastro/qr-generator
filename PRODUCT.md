@@ -22,7 +22,7 @@ Paste a link and get a QR code you can download as a PNG or copy as an image to 
 
 A free, open-source generator that runs entirely in the browser. The link never leaves the device: no redirect shorteners, no ads, no expiring "dynamic" codes. The public repository lets anyone check that.
 
-Analytics (decided 2026-12-11): Google Tag Manager loads Google Analytics 4, which counts visits and anonymous action events only. It must never receive the pasted link or its host, ad signals stay off, and it is skipped under Do Not Track / Global Privacy Control.
+Analytics (decided 2026-12-11): Google Tag Manager loads Google Analytics 4, which counts visits and anonymous action events only, and in the EU, EEA and UK only after the visitor accepts the cookie banner; elsewhere it is on by default. Region comes from the device time zone. It must never receive the pasted link or its host, ad signals stay off, and it is skipped under Do Not Track / Global Privacy Control.
 
 ## Capabilities and Constraints
 

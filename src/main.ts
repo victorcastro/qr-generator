@@ -1,5 +1,7 @@
 import QRCode from 'qrcode';
-import { initAnalytics, track, type InputMethod } from './analytics';
+import { analyticsAvailable, initAnalytics, track, type InputMethod } from './analytics';
+import { clearAnalyticsCookies, readConsent, saveConsent, type Consent } from './consent';
+import { needsConsent } from './region';
 import { applyStatic, detectLang, saveLang, t, type Lang } from './i18n';
 
 const EXPORT_SIZE = 1024;
@@ -367,9 +369,45 @@ const ghUser = location.hostname.endsWith('.github.io') ? location.hostname.spli
 const ghRepo = location.pathname.split('/').filter(Boolean)[0];
 source.addEventListener('click', () => track('source_click', {}));
 if (ghUser) source.href = `https://github.com/${ghUser}/${ghRepo || `${ghUser}.github.io`}`;
-else source.closest('footer')!.hidden = true;
+else source.hidden = true;
 
-initAnalytics();
+/* ---------- Cookie consent ---------- */
+
+const banner = $<HTMLElement>('consent');
+const cookieSettings = $<HTMLButtonElement>('cookie-settings');
+
+/** Outside the regions that require consent, analytics is on until the visitor rejects it. */
+function analyticsAllowed(): boolean {
+  const choice = readConsent();
+  return choice ? choice === 'granted' : !needsConsent();
+}
+
+function decide(value: Consent): void {
+  const wasOn = analyticsAllowed();
+  saveConsent(value);
+  banner.hidden = true;
+  if (value === 'granted') {
+    initAnalytics();
+  } else if (wasOn) {
+    // Withdrawal: drop the cookies and reload so the tag manager is gone.
+    clearAnalyticsCookies();
+    location.reload();
+  }
+}
+
+$('consent-accept').addEventListener('click', () => decide('granted'));
+$('consent-reject').addEventListener('click', () => decide('denied'));
+cookieSettings.addEventListener('click', () => {
+  banner.hidden = false;
+  $('consent-reject').focus();
+});
+
+if (analyticsAvailable()) {
+  if (analyticsAllowed()) initAnalytics();
+  banner.hidden = readConsent() !== null || !needsConsent();
+} else {
+  cookieSettings.hidden = true;
+}
 setLang(lang);
 pasteBtn.hidden = !canReadClipboard;
 if (input.value) render();

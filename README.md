@@ -4,7 +4,7 @@ Pega un link y obtén su código QR. Descárgalo en PNG (1024 × 1024) o cópial
 
 Todo ocurre en tu navegador: el link no se envía a ningún servidor y no hay anuncios.
 
-**Analítica:** el sitio publicado carga Google Tag Manager, que gestiona Google Analytics 4. Solo cuenta visitas y acciones anónimas (ver tabla). Nunca envía el link que pegas, y no se carga si tu navegador activa Do Not Track o Global Privacy Control. El ID no está en el repositorio: el deploy lo toma de la variable de GitHub Actions `VITE_GTM_ID` (**Settings → Secrets and variables → Actions → Variables**). Sin esa variable, el sitio se compila sin analítica. Para un build local con analítica, copia `.env.example` a `.env`.
+**Analítica:** el sitio publicado carga Google Tag Manager, que gestiona Google Analytics 4. Solo cuenta visitas y acciones anónimas (ver tabla). En la UE, el EEE y el Reino Unido solo se carga si aceptas el banner de cookies; en el resto está activa por defecto (ver `privacy.html`). Nunca envía el link que pegas, y no se carga si tu navegador activa Do Not Track o Global Privacy Control. El ID no está en el repositorio: el deploy lo toma de la variable de GitHub Actions `VITE_GTM_ID` (**Settings → Secrets and variables → Actions → Variables**). Sin esa variable, el sitio se compila sin analítica. Para un build local con analítica, copia `.env.example` a `.env`.
 
 ### Eventos (dataLayer)
 

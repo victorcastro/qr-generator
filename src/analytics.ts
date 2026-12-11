@@ -1,7 +1,8 @@
 /**
  * Google Tag Manager, production only. GA4 and any other tags live in the container.
  * Never sends the link the user pastes: only anonymous action events with fixed values.
- * Skipped when the browser asks not to be tracked (Do Not Track / Global Privacy Control).
+ * In the EU, EEA and UK it loads only after the visitor accepts cookies. Never loads when the browser asks
+ * not to be tracked (Do Not Track / Global Privacy Control).
  */
 declare global {
   interface Window {
@@ -19,10 +20,27 @@ const optedOut = (): boolean =>
 
 let enabled = false;
 
+/** Whether there is anything to ask consent for. */
+export const analyticsAvailable = (): boolean => !!GTM_ID && !optedOut();
+
+/** gtag() commands must reach the dataLayer as an `arguments` object, not an array. */
+function gtag(..._args: unknown[]): void {
+  // eslint-disable-next-line prefer-rest-params
+  window.dataLayer!.push(arguments as unknown as Record<string, unknown>);
+}
+
+/** Call only when analytics is allowed (see main.ts). */
 export function initAnalytics(): void {
-  if (!import.meta.env.PROD || !GTM_ID || optedOut()) return;
+  if (enabled || !import.meta.env.PROD || !GTM_ID || !analyticsAvailable()) return;
 
   window.dataLayer = window.dataLayer || [];
+  // Consent Mode: analytics only, advertising stays denied.
+  gtag('consent', 'default', {
+    analytics_storage: 'granted',
+    ad_storage: 'denied',
+    ad_user_data: 'denied',
+    ad_personalization: 'denied',
+  });
   window.dataLayer.push({ 'gtm.start': Date.now(), event: 'gtm.js' });
 
   const s = document.createElement('script');
