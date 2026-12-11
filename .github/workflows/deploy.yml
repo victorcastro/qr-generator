@@ -13,7 +13,19 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  secrets:
+    name: Secret scan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      # Push: only the pushed commits. Manual run: the whole history.
+      - name: Scan for secrets
+        run: scripts/secret-scan.sh "${{ github.event_name == 'push' && format('{0}..{1}', github.event.before, github.sha) || '' }}"
+
   build:
+    needs: secrets
     runs-on: ubuntu-latest
     outputs:
       version: ${{ steps.version.outputs.version }}
@@ -32,6 +44,8 @@ jobs:
       - id: version
         run: echo "version=$(node -p "require('./package.json').version")" >> "$GITHUB_OUTPUT"
       - run: npm run build
+        env:
+          VITE_GTM_ID: ${{ vars.VITE_GTM_ID }}
       - uses: actions/upload-pages-artifact@v5
         with:
           path: dist

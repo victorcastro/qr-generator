@@ -259,14 +259,26 @@ input[aria-invalid='true']:focus {
 .paste-btn {
   position: absolute;
   right: 7px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   height: 32px;
-  padding: 0 12px;
+  padding: 0 12px 0 10px;
   border: 1px solid var(--line-strong);
   border-radius: 7px;
   background: var(--surface-2);
   font-size: 14px;
   font-weight: 600;
   cursor: pointer;
+}
+
+.paste-btn svg {
+  width: 16px;
+  height: 16px;
+}
+
+.field:has(.paste-btn:not([hidden])) input {
+  padding-right: 108px;
 }
 
 .paste-btn:hover {
@@ -565,21 +577,107 @@ kbd {
 }
 
 .footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px 18px;
   padding: 0 16px 24px;
-  text-align: center;
   font-size: 13px;
 }
 
-.footer a {
+.footer a,
+.footer button {
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
   color: var(--muted);
   text-decoration: underline;
   text-decoration-color: var(--line-strong);
   text-underline-offset: 3px;
 }
 
+.footer [hidden],
+.consent[hidden] {
+  display: none;
+}
+
+.footer button:hover,
 .footer a:hover {
   color: var(--text);
   text-decoration-color: currentColor;
+}
+
+/* ---------- Cookie consent ---------- */
+
+/* Sticky, last in the flow: stays in view without ever hiding content for good. */
+.consent {
+  position: sticky;
+  bottom: 12px;
+  z-index: 10;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px 24px;
+  width: min(720px, 100% - 24px);
+  margin: 0 auto 12px;
+  padding: 16px 18px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.consent-text {
+  flex: 1 1 320px;
+}
+
+.consent h2 {
+  margin: 0 0 2px;
+  font-size: 14px;
+}
+
+.consent p {
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.consent a,
+.legal a {
+  color: var(--text);
+  text-underline-offset: 3px;
+}
+
+/* Accept and reject carry the same weight on purpose. */
+.consent-actions {
+  flex: 1 0 220px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+/* ---------- Privacy page ---------- */
+
+.legal {
+  flex: 1;
+  width: min(680px, 100% - 32px);
+  margin: 24px auto 40px;
+}
+
+.legal h1 {
+  font-size: 24px;
+  letter-spacing: -0.02em;
+}
+
+.legal h2 {
+  margin-top: 28px;
+  font-size: 16px;
+}
+
+.brand {
+  text-decoration: none;
+  color: inherit;
 }
 
 @media (max-width: 480px) {
@@ -594,7 +692,7 @@ kbd {
   }
 }
 
-@media (max-width: 380px) {
+@media (max-width: 420px) {
   .actions {
     grid-template-columns: 1fr;
   }

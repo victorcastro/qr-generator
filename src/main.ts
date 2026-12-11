@@ -1,4 +1,7 @@
 import QRCode from 'qrcode';
+import { analyticsAvailable, initAnalytics, track, type InputMethod } from './analytics';
+import { clearAnalyticsCookies, readConsent, saveConsent, type Consent } from './consent';
+import { needsConsent } from './region';
 import { applyStatic, detectLang, saveLang, t, type Lang } from './i18n';
 
 const EXPORT_SIZE = 1024;
@@ -16,7 +19,7 @@ const copyBtn = $<HTMLButtonElement>('copy');
 const status = $<HTMLParagraphElement>('status');
 const pasteBtn = $<HTMLButtonElement>('paste');
 const actionMsg = $<HTMLParagraphElement>('action-msg');
-const canReadClipboard = !!navigator.clipboard?.readText && matchMedia('(pointer: coarse)').matches;
+const canReadClipboard = typeof navigator.clipboard?.readText === 'function';
 
 let lang: Lang = detectLang();
 let current: { url: string; host: string } | null = null;
@@ -24,6 +27,17 @@ let pendingTimer = 0;
 const doneTimers = new Map<HTMLButtonElement, number>();
 let lastActionMsg: (() => string) | null = null;
 let lastHint: (() => string) | null = null;
+/** How the current field value got there, for the qr_generated event. */
+let inputMethod: InputMethod = 'typed';
+let fieldPastePending = false;
+let settleTimer = 0;
+const SETTLE_MS = 1200;
+
+/** Report the field's outcome once it stops changing, so typing doesn't spam events. */
+function trackWhenSettled(fire: () => void): void {
+  window.clearTimeout(settleTimer);
+  settleTimer = window.setTimeout(fire, SETTLE_MS);
+}
 
 /* ---------- Input normalisation ---------- */
 
@@ -92,6 +106,7 @@ async function render(): Promise<void> {
   }
   if (parsed.kind === 'invalid') {
     setHint(() => t(lang).errInvalid, true);
+    trackWhenSettled(() => track('input_error', { reason: 'invalid' }));
     showEmpty();
     qrBox.dataset.state = 'error';
     return;
@@ -107,6 +122,9 @@ async function render(): Promise<void> {
     qrCode.setAttribute('aria-label', t(lang).qrAlt(parsed.host));
     qrBox.dataset.state = 'ready';
     if (isNew) {
+      const method = inputMethod;
+      const scheme_added = parsed.addedScheme ? 'yes' : 'no';
+      trackWhenSettled(() => track('qr_generated', { input_method: method, scheme_added }));
       qrCode.classList.remove('settle');
       void qrCode.offsetWidth; // restart the settle animation
       qrCode.classList.add('settle');
@@ -115,6 +133,7 @@ async function render(): Promise<void> {
     setHint(parsed.addedScheme ? () => t(lang).hintScheme(parsed.url) : null);
   } catch {
     setHint(() => t(lang).errTooLong, true);
+    trackWhenSettled(() => track('input_error', { reason: 'too_long' }));
     showEmpty();
     qrBox.dataset.state = 'error';
   }
@@ -156,7 +175,7 @@ function liveTarget(): { url: string; host: string } | null {
   return { url: p.url, host: p.host };
 }
 
-async function download(): Promise<void> {
+async function download(method: 'button' | 'shortcut'): Promise<void> {
   const target = liveTarget();
   if (!target) return;
   let blob: Blob;
@@ -172,25 +191,29 @@ async function download(): Promise<void> {
   a.remove();
   setTimeout(() => URL.revokeObjectURL(href), 1000);
   showDone(downloadBtn, 'downloaded', 'download');
+  track('qr_download', { method });
   flashKey('download');
   announce(t(lang).statusDownloaded);
 }
 
-async function copy(): Promise<void> {
+async function copy(method: 'button' | 'enter'): Promise<void> {
   const target = liveTarget();
   if (!target) return;
   if (!('ClipboardItem' in window) || !navigator.clipboard?.write) {
     setActionMsg(() => t(lang).errCopy);
+    track('qr_copy_error', { reason: 'unsupported' });
     return;
   }
   try {
     // Hand the promise to ClipboardItem synchronously so Safari keeps the user gesture.
     await navigator.clipboard.write([new ClipboardItem({ 'image/png': pngBlob(target.url) })]);
     showDone(copyBtn, 'copied', 'copy');
+    track('qr_copy', { method });
     flashKey('copy');
     announce(t(lang).statusCopied);
   } catch {
     setActionMsg(() => t(lang).errCopyFailed);
+    track('qr_copy_error', { reason: 'failed' });
   }
 }
 
@@ -225,7 +248,10 @@ function setActionMsg(fn: (() => string) | null): void {
   actionMsg.textContent = fn ? fn() : '';
 }
 
-function clearField(): void {
+function clearField(method: 'button' | 'escape'): void {
+  track('input_clear', { method });
+  window.clearTimeout(settleTimer);
+  inputMethod = 'typed';
   input.value = '';
   render();
   input.focus();
@@ -253,33 +279,52 @@ function setLang(next: Lang, persist = false): void {
 
 /* ---------- Wiring ---------- */
 
-input.addEventListener('input', scheduleRender);
+input.addEventListener('input', () => {
+  inputMethod = fieldPastePending ? 'field_paste' : 'typed';
+  fieldPastePending = false;
+  scheduleRender();
+});
 
-clearBtn.addEventListener('click', clearField);
+clearBtn.addEventListener('click', () => clearField('button'));
 
 pasteBtn.addEventListener('click', async () => {
   try {
-    const text = await navigator.clipboard.readText();
-    if (!text) return;
-    input.value = text.trim();
+    const text = (await navigator.clipboard.readText()).trim();
+    if (!text) {
+      setHint(() => t(lang).hintClipboardEmpty);
+      track('paste_button_error', { reason: 'clipboard_empty' });
+      input.focus();
+      return;
+    }
+    inputMethod = 'paste_button';
+    input.value = text;
+    input.focus();
     render();
+    flashKey('paste');
+    track('link_paste', { method: 'paste_button' });
   } catch {
-    input.focus(); // permission denied: fall back to the native paste menu
+    // Permission denied or unsupported: point to the native paste instead.
+    setHint(() => t(lang).hintPasteDenied(isMac ? '⌘V' : 'Ctrl+V'));
+    track('paste_button_error', { reason: 'permission_denied' });
+    input.focus();
   }
 });
 
 input.addEventListener('keydown', (e) => {
   if (e.key === 'Enter' && !e.isComposing) {
     e.preventDefault();
-    copy();
+    copy('enter');
   }
 });
 
-downloadBtn.addEventListener('click', download);
-copyBtn.addEventListener('click', copy);
+downloadBtn.addEventListener('click', () => download('button'));
+copyBtn.addEventListener('click', () => copy('button'));
 
 document.querySelectorAll<HTMLButtonElement>('[data-lang]').forEach((b) => {
-  b.addEventListener('click', () => setLang(b.dataset.lang as Lang, true));
+  b.addEventListener('click', () => {
+    setLang(b.dataset.lang as Lang, true);
+    track('language_change', { language: b.dataset.lang! });
+  });
 });
 
 // Paste from anywhere on the page lands in the field.
@@ -290,25 +335,31 @@ document.addEventListener('paste', (e) => {
   const text = e.clipboardData?.getData('text');
   if (!text) return;
   e.preventDefault();
+  inputMethod = 'global_shortcut';
   input.value = text.trim();
   input.focus();
   render();
   flashKey('paste');
+  track('link_paste', { method: 'global_shortcut' });
 });
 
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && input.value) {
-    clearField();
+    clearField('escape');
     return;
   }
   const mod = isMac ? e.metaKey : e.ctrlKey;
   if (mod && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 's') {
     e.preventDefault();
-    download();
+    download('shortcut');
   }
 });
 
-input.addEventListener('paste', () => flashKey('paste'));
+input.addEventListener('paste', () => {
+  fieldPastePending = true;
+  flashKey('paste');
+  track('link_paste', { method: 'field' });
+});
 
 document.querySelectorAll<HTMLElement>('kbd[data-mod]').forEach((k) => (k.textContent = isMac ? '⌘' : 'Ctrl'));
 
@@ -316,9 +367,47 @@ document.querySelectorAll<HTMLElement>('kbd[data-mod]').forEach((k) => (k.textCo
 const source = $<HTMLAnchorElement>('source');
 const ghUser = location.hostname.endsWith('.github.io') ? location.hostname.split('.')[0] : '';
 const ghRepo = location.pathname.split('/').filter(Boolean)[0];
+source.addEventListener('click', () => track('source_click', {}));
 if (ghUser) source.href = `https://github.com/${ghUser}/${ghRepo || `${ghUser}.github.io`}`;
-else source.closest('footer')!.hidden = true;
+else source.hidden = true;
 
+/* ---------- Cookie consent ---------- */
+
+const banner = $<HTMLElement>('consent');
+const cookieSettings = $<HTMLButtonElement>('cookie-settings');
+
+/** Outside the regions that require consent, analytics is on until the visitor rejects it. */
+function analyticsAllowed(): boolean {
+  const choice = readConsent();
+  return choice ? choice === 'granted' : !needsConsent();
+}
+
+function decide(value: Consent): void {
+  const wasOn = analyticsAllowed();
+  saveConsent(value);
+  banner.hidden = true;
+  if (value === 'granted') {
+    initAnalytics();
+  } else if (wasOn) {
+    // Withdrawal: drop the cookies and reload so the tag manager is gone.
+    clearAnalyticsCookies();
+    location.reload();
+  }
+}
+
+$('consent-accept').addEventListener('click', () => decide('granted'));
+$('consent-reject').addEventListener('click', () => decide('denied'));
+cookieSettings.addEventListener('click', () => {
+  banner.hidden = false;
+  $('consent-reject').focus();
+});
+
+if (analyticsAvailable()) {
+  if (analyticsAllowed()) initAnalytics();
+  banner.hidden = readConsent() !== null || !needsConsent();
+} else {
+  cookieSettings.hidden = true;
+}
 setLang(lang);
 pasteBtn.hidden = !canReadClipboard;
 if (input.value) render();
