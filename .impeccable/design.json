@@ -1,0 +1,147 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-10T18:10:00Z",
+  "title": "Design System: qr-generator",
+  "extensions": {
+    "colorMeta": {
+      "accent": { "role": "primary", "displayName": "Action Blue", "canonical": "#2563eb", "darkCanonical": "#4f8bff", "tonalRamp": ["#1e3a8a", "#1e40af", "#1d4ed8", "#2563eb", "#3b82f6", "#60a5fa", "#93c5fd", "#dbeafe"] },
+      "accent-hover": { "role": "primary", "displayName": "Pressed Blue", "canonical": "#1d4ed8", "darkCanonical": "#6b9dff" },
+      "accent-soft": { "role": "primary", "displayName": "Blue Wash", "canonical": "rgb(37 99 235 / 0.14)", "darkCanonical": "rgb(79 139 255 / 0.2)" },
+      "accent-text": { "role": "primary", "displayName": "On Blue", "canonical": "#ffffff", "darkCanonical": "#0b0d12" },
+      "bg": { "role": "neutral", "displayName": "Cool Paper", "canonical": "#f9fafb", "darkCanonical": "#0b0d12", "tonalRamp": ["#111827", "#1f2937", "#374151", "#4b5563", "#6b7280", "#9ca3af", "#d1d5db", "#f3f4f6"] },
+      "surface": { "role": "neutral", "displayName": "Card White", "canonical": "#ffffff", "darkCanonical": "#12151c" },
+      "surface-2": { "role": "neutral", "displayName": "Sunken Gray", "canonical": "#f3f4f6", "darkCanonical": "#1a1e27" },
+      "line": { "role": "neutral", "displayName": "Hairline", "canonical": "#e5e7eb", "darkCanonical": "#232834" },
+      "line-strong": { "role": "neutral", "displayName": "Strong Hairline", "canonical": "#d1d5db", "darkCanonical": "#323846" },
+      "text": { "role": "neutral", "displayName": "Ink", "canonical": "#111827", "darkCanonical": "#eef0f4" },
+      "muted": { "role": "neutral", "displayName": "Muted", "canonical": "#5b6270", "darkCanonical": "#a1a7b3" },
+      "faint": { "role": "neutral", "displayName": "Faint", "canonical": "#676d79", "darkCanonical": "#8b92a0" },
+      "danger": { "role": "status", "displayName": "Signal Red", "canonical": "#c2261b", "darkCanonical": "#ff6b5f", "tonalRamp": ["#7f1d1d", "#991b1b", "#b91c1c", "#c2261b", "#ef4444", "#f87171", "#fca5a5", "#fee2e2"] },
+      "success": { "role": "status", "displayName": "Done Green", "canonical": "#15803d", "darkCanonical": "#4ade80", "tonalRamp": ["#14532d", "#166534", "#15803d", "#16a34a", "#22c55e", "#4ade80", "#86efac", "#dcfce7"] },
+      "qr-paper": { "role": "neutral", "displayName": "QR Paper", "canonical": "#ffffff", "note": "Theme-independent; the code always renders on white." }
+    },
+    "typographyMeta": {
+      "headline": { "displayName": "Headline", "purpose": "The single H1 in the card; largest type in the system." },
+      "body": { "displayName": "Body", "purpose": "Base size; subtitle." },
+      "input": { "displayName": "Input", "purpose": "URL field; 16px avoids iOS focus zoom." },
+      "label": { "displayName": "Label", "purpose": "Buttons, paste button, brand name." },
+      "small": { "displayName": "Small", "purpose": "Hints, errors, empty-state copy, privacy line, footer." },
+      "micro": { "displayName": "Micro", "purpose": "Language segments; shortcut legends at weight 400." },
+      "keycap": { "displayName": "Keycap", "purpose": "Keyboard hint keys only." }
+    },
+    "shadows": [
+      { "name": "card-lift", "value": "0 1px 2px rgb(17 24 39 / 0.04), 0 8px 24px -12px rgb(17 24 39 / 0.12)", "darkValue": "0 1px 2px rgb(0 0 0 / 0.3), 0 12px 32px -16px rgb(0 0 0 / 0.6)", "purpose": "The card only; the one real shadow in the system." },
+      { "name": "segment-lift", "value": "0 1px 2px rgb(0 0 0 / 0.08)", "purpose": "Active segment in the language switch." },
+      { "name": "focus-halo", "value": "0 0 0 3px var(--accent-soft)", "purpose": "Input focus." },
+      { "name": "focus-halo-danger", "value": "0 0 0 3px color-mix(in srgb, var(--danger) 18%, transparent)", "purpose": "Invalid input focus." },
+      { "name": "focus-outline", "value": "outline: 2px solid var(--accent); outline-offset: 2px", "purpose": "Global :focus-visible ring." }
+    ],
+    "motion": [
+      { "name": "ease-out", "value": "cubic-bezier(0.16, 1, 0.3, 1)", "purpose": "All entrances, press feedback and flashes." },
+      { "name": "state", "value": "120ms", "purpose": "Color, border and shadow state transitions." },
+      { "name": "press", "value": "transform: scale(0.98), 120ms ease-out", "purpose": "Button active state." },
+      { "name": "settle", "value": "180ms ease-out from blur(6px), opacity 0.35, scale(0.97)", "purpose": "Each new QR code resolving." },
+      { "name": "pop", "value": "260ms ease-out from scale(0.6), opacity 0", "purpose": "Check icon on a completed action." },
+      { "name": "keyflash", "value": "600ms ease-out, accent-soft fill and accent border held for the first 30%", "purpose": "Keycap hint when its shortcut fires." },
+      { "name": "reduced-motion", "value": "animation and transition durations 1ms", "purpose": "prefers-reduced-motion: reduce." }
+    ],
+    "breakpoints": [
+      { "name": "compact", "value": "480px", "purpose": "Card padding 36px to 24px." },
+      { "name": "narrow", "value": "380px", "purpose": "Action grid stacks to one column." },
+      { "name": "touch", "value": "(hover: none), (pointer: coarse)", "purpose": "Keyboard hints hidden." }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The single accent action per view, with icon and in-place done state.",
+      "html": "<button class=\"ds-btn ds-btn-primary\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M12 4v11M7 10l5 5 5-5M5 20h14\"/></svg><span>Download PNG</span></button>",
+      "css": ".ds-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 44px; padding: 0 14px; border-radius: 10px; border: 1px solid var(--line-strong, #d1d5db); background: var(--surface, #fff); color: var(--text, #111827); font: 600 14px system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; cursor: pointer; white-space: nowrap; transition: background-color 120ms, border-color 120ms, color 120ms, transform 120ms cubic-bezier(0.16, 1, 0.3, 1); } .ds-btn svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; } .ds-btn:active { transform: scale(0.98); } .ds-btn:focus-visible { outline: 2px solid var(--accent, #2563eb); outline-offset: 2px; } .ds-btn-primary { background: var(--accent, #2563eb); border-color: var(--accent, #2563eb); color: var(--accent-text, #fff); } .ds-btn-primary:hover { background: var(--accent-hover, #1d4ed8); border-color: var(--accent-hover, #1d4ed8); }"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Neutral action of equal weight to the primary; turns success-green when done.",
+      "html": "<button class=\"ds-btn2\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><rect x=\"9\" y=\"9\" width=\"11\" height=\"11\" rx=\"2\"/><path d=\"M5 15V6a2 2 0 0 1 2-2h8\"/></svg><span>Copy image</span></button>",
+      "css": ".ds-btn2 { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 44px; padding: 0 14px; border-radius: 10px; border: 1px solid var(--line-strong, #d1d5db); background: var(--surface, #fff); color: var(--text, #111827); font: 600 14px system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; cursor: pointer; transition: background-color 120ms, border-color 120ms, color 120ms, transform 120ms cubic-bezier(0.16, 1, 0.3, 1); } .ds-btn2 svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; } .ds-btn2:hover { background: var(--surface-2, #f3f4f6); } .ds-btn2:active { transform: scale(0.98); } .ds-btn2:focus-visible { outline: 2px solid var(--accent, #2563eb); outline-offset: 2px; }"
+    },
+    {
+      "name": "URL Input",
+      "kind": "input",
+      "refersTo": "input-url",
+      "description": "Full-width link field with leading icon and accent focus halo.",
+      "html": "<div class=\"ds-field\"><svg class=\"ds-field-icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M10 13a5 5 0 0 0 7.07 0l3-3a5 5 0 0 0-7.07-7.07l-1.5 1.5\"/><path d=\"M14 11a5 5 0 0 0-7.07 0l-3 3a5 5 0 0 0 7.07 7.07l1.5-1.5\"/></svg><input class=\"ds-input\" type=\"url\" placeholder=\"https://example.com\" aria-label=\"Link\"></div>",
+      "css": ".ds-field { position: relative; display: flex; align-items: center; width: 360px; } .ds-field-icon { position: absolute; left: 13px; width: 18px; height: 18px; color: var(--faint, #676d79); fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; } .ds-input { width: 100%; height: 46px; padding: 0 42px 0 40px; border: 1px solid var(--line-strong, #d1d5db); border-radius: 10px; background: var(--surface, #fff); color: var(--text, #111827); font: 400 16px system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; transition: border-color 120ms, box-shadow 120ms; } .ds-input::placeholder { color: var(--faint, #676d79); } .ds-input:hover { border-color: var(--faint, #676d79); } .ds-input:focus { outline: none; border-color: var(--accent, #2563eb); box-shadow: 0 0 0 3px var(--accent-soft, rgb(37 99 235 / 0.14)); }"
+    },
+    {
+      "name": "Language Switch",
+      "kind": "nav",
+      "refersTo": "segmented-control",
+      "description": "Segmented ES/EN control in the top bar.",
+      "html": "<div class=\"ds-seg\" role=\"group\" aria-label=\"Language\"><button aria-pressed=\"true\">ES</button><button aria-pressed=\"false\">EN</button></div>",
+      "css": ".ds-seg { display: inline-flex; padding: 2px; gap: 2px; border-radius: 8px; background: var(--surface-2, #f3f4f6); border: 1px solid var(--line, #e5e7eb); } .ds-seg button { border: 0; background: transparent; padding: 3px 9px; border-radius: 6px; font: 600 12px system-ui, -apple-system, sans-serif; letter-spacing: 0.02em; color: var(--muted, #5b6270); cursor: pointer; transition: color 120ms, background-color 120ms; } .ds-seg button:hover { color: var(--text, #111827); } .ds-seg button:focus-visible { outline: 2px solid var(--accent, #2563eb); outline-offset: 2px; } .ds-seg button[aria-pressed='true'] { background: var(--surface, #fff); color: var(--text, #111827); box-shadow: 0 1px 2px rgb(0 0 0 / 0.08); }"
+    },
+    {
+      "name": "Card",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "The one container: hairline, soft ambient lift, 16px corners.",
+      "html": "<section class=\"ds-card\"><h1 class=\"ds-h1\">Paste a link</h1><p class=\"ds-sub\">Its QR code appears instantly.</p></section>",
+      "css": ".ds-card { width: 100%; max-width: 560px; background: var(--surface, #fff); border: 1px solid var(--line, #e5e7eb); border-radius: 16px; box-shadow: 0 1px 2px rgb(17 24 39 / 0.04), 0 8px 24px -12px rgb(17 24 39 / 0.12); padding: 36px; font: 400 15px/1.5 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; color: var(--text, #111827); } .ds-h1 { margin: 0; font-size: 24px; line-height: 1.2; font-weight: 650; letter-spacing: -0.02em; text-align: center; } .ds-sub { margin: 6px 0 0; text-align: center; color: var(--muted, #5b6270); }"
+    },
+    {
+      "name": "QR Frame (empty)",
+      "kind": "custom",
+      "refersTo": "qr-frame",
+      "description": "Dashed sunken well shown until a valid link exists; turns white with a hairline when ready.",
+      "html": "<div class=\"ds-qr\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><rect x=\"3\" y=\"3\" width=\"7\" height=\"7\" rx=\"1.5\"/><rect x=\"14\" y=\"3\" width=\"7\" height=\"7\" rx=\"1.5\"/><rect x=\"3\" y=\"14\" width=\"7\" height=\"7\" rx=\"1.5\"/><path d=\"M14 14h3v3h-3zM18 18h3v3h-3z\"/></svg><span>Your QR will appear here</span></div>",
+      "css": ".ds-qr { width: 260px; aspect-ratio: 1; border-radius: 12px; border: 1.5px dashed var(--line-strong, #d1d5db); background: var(--surface-2, #f3f4f6); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; font: 400 13px system-ui, -apple-system, sans-serif; color: var(--faint, #676d79); } .ds-qr svg { width: 28px; height: 28px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }"
+    },
+    {
+      "name": "Keyboard Hint",
+      "kind": "chip",
+      "refersTo": "keycap",
+      "description": "Keycap plus legend; flashes accent when its shortcut fires.",
+      "html": "<span class=\"ds-hint\"><kbd class=\"ds-kbd\">⌘</kbd><kbd class=\"ds-kbd\">V</kbd> <span>paste</span></span>",
+      "css": ".ds-hint { display: inline-flex; align-items: center; gap: 3px; font: 400 12px system-ui, -apple-system, sans-serif; color: var(--faint, #676d79); } .ds-hint > span { margin-left: 3px; } .ds-kbd { min-width: 20px; height: 20px; padding: 0 5px; display: inline-grid; place-items: center; border: 1px solid var(--line, #e5e7eb); border-bottom-width: 2px; border-radius: 5px; background: var(--surface-2, #f3f4f6); font: 500 11px/1 system-ui, -apple-system, sans-serif; color: var(--muted, #5b6270); } .ds-hint:hover .ds-kbd { background: var(--accent-soft, rgb(37 99 235 / 0.14)); border-color: var(--accent, #2563eb); color: var(--text, #111827); }"
+    }
+  ],
+  "narrative": {
+    "northStar": "One Card, One Job",
+    "overview": "The category standard, executed with a native-app craft bar (Raycast, Arc). A cool gray ground, a single white card with a hairline and a soft ambient shadow, and everything the visitor needs inside it: one field, one code, two buttons. Nothing lives outside the card except a slim top bar, a one-line privacy statement, and a footer link. Density is compact and calm; the interface reads like a well-made system utility, not a web page.\n\nPersonality comes from behavior, not decoration. The code settles in from a soft blur in 180ms, pressed buttons give under the finger (scale 0.98), success swaps an icon for a check in place, and keyboard shortcuts are shown as real keycaps that flash when used. There are no toasts, no modals, no settings panels, no illustration. Light and dark modes are both first-class and follow the operating system.",
+    "keyCharacteristics": [
+      "One centered card (max 560px) on a neutral cool ground, top-anchored so it never jumps.",
+      "System UI type throughout; hierarchy by weight and size, never by a second family.",
+      "One blue accent, reserved for the primary action, focus, selection and caret.",
+      "Hairline borders plus one soft ambient shadow; no hard edges, no offset blocks.",
+      "Feedback lives inside the element that triggered it."
+    ],
+    "rules": [
+      { "name": "The One Blue Rule", "body": "The accent marks exactly one action per view (the primary button) plus focus, selection and caret. Secondary actions stay neutral even when they are equally important.", "section": "colors" },
+      { "name": "The White Paper Rule", "body": "A rendered QR code always sits on literal white (`qr-paper`), in both modes, so it scans. This is the one color that does not follow the theme.", "section": "colors" },
+      { "name": "The Weight Not Family Rule", "body": "One family carries everything. Step hierarchy with weight and the 11 to 24px ramp, never a second typeface or color.", "section": "typography" },
+      { "name": "The Reserved Line Rule", "body": "Space for transient messages (hint, action message) is reserved or collapses only when empty, so status changes never move the code or the buttons.", "section": "layout" },
+      { "name": "The One Lift Rule", "body": "Only the card casts a real shadow. Everything inside it is flat, separated by hairlines and tonal steps.", "section": "elevation" },
+      { "name": "The Concentric Corners Rule", "body": "A nested element's radius equals its container's radius minus the inset between them.", "section": "shapes" }
+    ],
+    "dos": [
+      "Do keep every task inside the single 560px card; the page around it carries only the top bar, the privacy line and the footer.",
+      "Do reserve the accent for the primary action, focus, selection and caret.",
+      "Do give feedback in place: swap the icon to a check, change the label, flash the keycap.",
+      "Do render the QR on literal white (`qr-paper`) in both color schemes.",
+      "Do define every new color in both the light `:root` and the `prefers-color-scheme: dark` override.",
+      "Do keep motion short (120ms states, 180 to 260ms entrances, `cubic-bezier(0.16, 1, 0.3, 1)`) and collapse it under `prefers-reduced-motion`.",
+      "Do nest radii concentrically (outer radius minus inset)."
+    ],
+    "donts": [
+      "Don't add toasts, modals, settings panels or extra screens; the contract refuses them.",
+      "Don't add a \"Generate\" button; the code appears as soon as the link is valid.",
+      "Don't introduce a second accent or color a secondary action blue.",
+      "Don't add shadows inside the card beyond the segment lift and focus halos.",
+      "Don't let status text shift the layout; reserve its line."
+    ]
+  }
+}
