@@ -26,22 +26,9 @@
     <main class="stage">
       <section class="card" aria-labelledby="title">
         <h1 id="title" data-i18n="title">Pega un link</h1>
-        <p class="subtitle" data-i18n="subtitle">Su código QR aparece al instante.</p>
+        <p class="subtitle" data-i18n="subtitle">Pégalo o escríbelo para crear su código QR.</p>
 
-        <div class="field">
-          <label for="url" class="sr-only" data-i18n="inputLabel">Link</label>
-          <svg class="field-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.07 0l3-3a5 5 0 0 0-7.07-7.07l-1.5 1.5"/><path d="M14 11a5 5 0 0 0-7.07 0l-3 3a5 5 0 0 0 7.07 7.07l1.5-1.5"/></svg>
-          <input id="url" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" autofocus
-            data-i18n-attr="placeholder:placeholder" placeholder="https://ejemplo.com" aria-describedby="hint" />
-          <button type="button" class="paste-btn" id="paste" hidden>
-            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="3" width="8" height="4" rx="1"/><path d="M16 5h2a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h2"/></svg>
-            <span data-i18n="paste">Pegar</span>
-          </button>
-          <button type="button" class="clear" id="clear" hidden data-i18n-attr="aria-label:clear" aria-label="Borrar">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
-          </button>
-        </div>
-        <p class="hint" id="hint" aria-live="polite"></p>
+        <div id="link-field"></div>
 
         <div class="qr" id="qr" data-state="empty">
           <div class="qr-empty">
@@ -69,7 +56,7 @@
         <ul class="shortcuts" aria-hidden="true">
           <li data-k="paste"><kbd data-mod></kbd><kbd>V</kbd> <span data-i18n="kPaste">pegar</span></li>
           <li data-k="download"><kbd data-mod></kbd><kbd>S</kbd> <span data-i18n="kDownload">descargar</span></li>
-          <li data-k="copy"><kbd>Enter</kbd> <span data-i18n="kCopy">copiar</span></li>
+          <li data-k="copy"><kbd>Enter</kbd> <span data-i18n="kCopy">generar y copiar</span></li>
           <li data-k="clear"><kbd>Esc</kbd> <span data-i18n="kClear">borrar</span></li>
         </ul>
       </section>

@@ -55,9 +55,9 @@ export function initAnalytics(): void {
  * never put user content (links, hosts, clipboard text) in here.
  */
 export interface Events {
-  /** A new QR code settled on screen (fires once the input stops changing). */
-  qr_generated: { input_method: InputMethod; scheme_added: 'yes' | 'no' };
-  /** The input settled on something that cannot become a QR code. */
+  /** A code was made: on paste, or when the visitor asked for it. */
+  qr_generated: { method: 'button' | 'enter' | 'shortcut' | 'paste'; input_method: InputMethod; scheme_added: 'yes' | 'no' };
+  /** The visitor asked for a code from something that cannot become one. */
   input_error: { reason: 'invalid' | 'too_long' };
   link_paste: { method: 'global_shortcut' | 'field' | 'paste_button' };
   paste_button_error: { reason: 'clipboard_empty' | 'permission_denied' };
@@ -71,7 +71,10 @@ export interface Events {
 
 export type InputMethod = 'global_shortcut' | 'field_paste' | 'paste_button' | 'typed';
 
+/** GTM remembers dataLayer values between events, so every push clears the ones it doesn't use. */
+const NO_PARAMS = { input_method: undefined, scheme_added: undefined, method: undefined, reason: undefined, language: undefined };
+
 /** Pushes `{ event, ...params }` to the dataLayer; GTM triggers on the event name. */
 export function track<E extends keyof Events>(event: E, params: Events[E]): void {
-  if (enabled) window.dataLayer!.push({ event, ...params });
+  if (enabled) window.dataLayer!.push({ ...NO_PARAMS, event, ...params });
 }

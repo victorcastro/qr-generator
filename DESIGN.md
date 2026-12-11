@@ -112,7 +112,7 @@ components:
     textColor: "{colors.text}"
     typography: "{typography.input}"
     rounded: "{rounded.control}"
-    padding: "0 42px 0 40px"
+    padding: "0 14px"
     height: "46px"
   segmented-control:
     backgroundColor: "{colors.surface-2}"
@@ -143,7 +143,7 @@ components:
 
 **Creative North Star: "One Card, One Job"**
 
-The category standard, executed with a native-app craft bar (Raycast, Arc). A cool gray ground, a single white card with a hairline and a soft ambient shadow, and everything the visitor needs inside it: one field, one code, two buttons. Nothing lives outside the card except a slim top bar, a one-line privacy statement, and a footer link. Density is compact and calm; the interface reads like a well-made system utility, not a web page.
+The category standard, executed with a native-app craft bar (Raycast, Arc). A cool gray ground, a single white card with a hairline and a soft ambient shadow, and everything the visitor needs inside it: one field, one code, Generate inside the field, Download and Copy below. Nothing lives outside the card except a slim top bar, a one-line privacy statement, and a footer link. Density is compact and calm; the interface reads like a well-made system utility, not a web page.
 
 Personality comes from behavior, not decoration. The code settles in from a soft blur in 180ms, pressed buttons give under the finger (scale 0.98), success swaps an icon for a check in place, and keyboard shortcuts are shown as real keycaps that flash when used. There are no toasts, no modals, no settings panels, no illustration. Light and dark modes are both first-class and follow the operating system.
 
@@ -238,7 +238,7 @@ Compact and physical: they give under the press and answer in place.
 - **Disabled:** 45% opacity, not-allowed cursor.
 
 ### Inputs / Fields
-- **Style:** 46px tall, `line-strong` 1px border, `control` radius, `surface` fill, a `faint` 18px leading icon at 13px, trailing slot for a 32px clear button or a paste button.
+- **Style:** 46px tall, `line-strong` 1px border, `control` radius, `surface` fill, no leading icon; a trailing slot holds the paste button, or the clear button plus the accent Generate button.
 - **Hover:** border to `faint`.
 - **Focus:** border to `accent` plus a 3px `accent-soft` halo; the default outline is replaced, not removed without substitute.
 - **Error:** `danger` border, an 18% danger halo on focus, and a `danger` hint line beneath.
@@ -272,7 +272,7 @@ A centered row of keycap plus legend pairs below the actions, 12px `faint` legen
 
 ### Don't:
 - **Don't** add toasts, modals, settings panels or extra screens; the contract refuses them.
-- **Don't** add a "Generate" button; the code appears as soon as the link is valid.
+- **Don't** generate while the visitor types; typed links use the Generate button or Enter, and a valid pasted link generates at once (decided 2026-12-11, so each generation is a deliberate, countable action).
 - **Don't** introduce a second accent or color a secondary action blue.
 - **Don't** add shadows inside the card beyond the segment lift and focus halos.
 - **Don't** let status text shift the layout; reserve its line.
