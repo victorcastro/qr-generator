@@ -4,7 +4,7 @@ Pega un link y obtén su código QR. Descárgalo en PNG (1024 × 1024) o cópial
 
 Todo ocurre en tu navegador: el link no se envía a ningún servidor y no hay anuncios.
 
-**Analítica:** el sitio publicado carga Google Tag Manager (`GTM-M49RDSK6`), que gestiona Google Analytics 4 (`G-T3RVDFZNWS`). Solo cuenta visitas y acciones anónimas (ver tabla). Nunca envía el link que pegas, y no se carga si tu navegador activa Do Not Track o Global Privacy Control. El ID no está en el repositorio: el deploy lo toma de la variable de GitHub Actions `VITE_GTM_ID` (**Settings → Secrets and variables → Actions → Variables**). Sin esa variable, el sitio se compila sin analítica. Para un build local con analítica, copia `.env.example` a `.env`.
+**Analítica:** el sitio publicado carga Google Tag Manager, que gestiona Google Analytics 4. Solo cuenta visitas y acciones anónimas (ver tabla). Nunca envía el link que pegas, y no se carga si tu navegador activa Do Not Track o Global Privacy Control. El ID no está en el repositorio: el deploy lo toma de la variable de GitHub Actions `VITE_GTM_ID` (**Settings → Secrets and variables → Actions → Variables**). Sin esa variable, el sitio se compila sin analítica. Para un build local con analítica, copia `.env.example` a `.env`.
 
 ### Eventos (dataLayer)
 
@@ -25,10 +25,10 @@ Se envían como `dataLayer.push({ event, ...parámetros })`. Solo llevan valores
 
 ### Configuración en Google Tag Manager
 
-1. **Etiqueta de Google** con el ID `G-T3RVDFZNWS`, activador *Initialization – All Pages*. En su configuración, añade `allow_google_signals = false` y `allow_ad_personalization_signals = false`.
+1. **Etiqueta de Google** con el ID de medición de tu propiedad GA4, activador *Initialization – All Pages*. En su configuración, añade `allow_google_signals = false` y `allow_ad_personalization_signals = false`.
 2. **Variables de capa de datos** (versión 2): `input_method`, `scheme_added`, `method`, `reason`, `language`.
 3. **Activador** *Evento personalizado* con nombre de evento (expresión regular) `^(qr_generated|input_error|link_paste|paste_button_error|qr_download|qr_copy|qr_copy_error|input_clear|language_change|source_click)$`.
-4. **Etiqueta GA4 – Evento** con ID `G-T3RVDFZNWS`, nombre de evento `{{Event}}`, los cinco parámetros mapeados a sus variables, y el activador del paso 3.
+4. **Etiqueta GA4 – Evento** con el mismo ID de medición, nombre de evento `{{Event}}`, los cinco parámetros mapeados a sus variables, y el activador del paso 3.
 5. Publica el contenedor. En GA4, registra los parámetros como dimensiones personalizadas (ámbito de evento) en **Administrar → Definiciones personalizadas**.
 
 *Paste a link, get a QR code, download it as a PNG or copy it as an image. Everything runs in your browser.*
