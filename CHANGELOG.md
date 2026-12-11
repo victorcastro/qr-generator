@@ -1,44 +1,53 @@
 # Changelog
 
-Todos los cambios relevantes de este proyecto se documentan aquí.
-El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa [versionado semántico](https://semver.org/lang/es/).
+All notable changes to this project are documented here.
+The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
+
+## [1.4.0] - 2026-12-11
+
+### Added
+- Link sharing preview: Open Graph and `twitter:card` tags on the main page and on "Privacy and cookies", with a 1200 × 630 image.
+- Canonical URL on both pages and a description on "Privacy and cookies".
+
+### Changed
+- Shorter README, with the link to the live website and badges, now fully in English.
 
 ## [1.3.0] - 2026-12-11
 
-### Cambiado
-- El QR ya no se genera mientras se escribe: se pide con el botón «Generar» o con Enter. Al pegar un link válido se genera al instante. Con el código ya generado, Enter copia la imagen.
-- El botón «Generar» está dentro del campo, y el campo ya no lleva el icono de link a la izquierda.
-- `qr_generated` se envía una vez por cada generación pedida, con el parámetro `method` (`button`, `enter`, `shortcut` o `paste`). `input_error` solo se envía al intentar generar.
+### Changed
+- The QR code is no longer generated while typing: it is requested with the "Generate" button or with Enter. Pasting a valid link generates it instantly. Once the code is generated, Enter copies the image.
+- The "Generate" button is inside the field, and the field no longer has the link icon on the left.
+- `qr_generated` is sent once per requested generation, with the `method` parameter (`button`, `enter`, `shortcut` or `paste`). `input_error` is only sent when trying to generate.
 
-### Corregido
-- Un evento ya no arrastra parámetros del anterior en Google Tag Manager.
+### Fixed
+- An event no longer carries over parameters from the previous one in Google Tag Manager.
 
 ## [1.2.0] - 2026-12-11
 
-### Añadido
-- Botón «Pegar» dentro del campo en todos los dispositivos (antes solo en pantallas táctiles): lee el portapapeles y genera el QR con un clic.
-- Avisos cuando el portapapeles está vacío o el navegador no permite leerlo, con el atajo de teclado como alternativa.
-- Banner de cookies para la UE, el EEE y el Reino Unido (según la zona horaria del dispositivo): allí la analítica solo se carga si se acepta, y en el resto está activa por defecto; con «Rechazar» al mismo nivel que «Aceptar», opción para cambiar la decisión al pie y página «Privacidad y cookies» en español e inglés.
-- Escaneo de secretos en CI (Gitleaks + bloqueo de archivos `.env`): corre en cada pull request y antes de cada deploy; si encuentra algo, no se publica.
-- Google Tag Manager en el sitio publicado, que gestiona Google Analytics 4. Eventos de interacción en `dataLayer`: `qr_generated`, `input_error`, `link_paste`, `paste_button_error`, `qr_download`, `qr_copy`, `qr_copy_error`, `input_clear`, `language_change`, `source_click`. Nunca envía el link pegado y respeta Do Not Track / Global Privacy Control.
+### Added
+- "Paste" button inside the field on all devices (previously only on touch screens): it reads the clipboard and generates the QR code with one click.
+- Notices when the clipboard is empty or the browser does not allow reading it, with the keyboard shortcut as an alternative.
+- Cookie banner for the EU, the EEA and the UK (based on the device's time zone): there, analytics only loads if accepted, and elsewhere it is on by default; with "Reject" at the same level as "Accept", an option to change the decision in the footer, and a "Privacy and cookies" page in Spanish and English.
+- Secret scanning in CI (Gitleaks + `.env` file blocking): it runs on every pull request and before every deploy; if it finds anything, nothing is published.
+- Google Tag Manager on the published site, which manages Google Analytics 4. Interaction events in `dataLayer`: `qr_generated`, `input_error`, `link_paste`, `paste_button_error`, `qr_download`, `qr_copy`, `qr_copy_error`, `input_clear`, `language_change`, `source_click`. It never sends the pasted link and respects Do Not Track / Global Privacy Control.
 
-### Corregido
-- En móviles, «Copiar imagen» ya no se sale de la tarjeta: los botones se apilan en pantallas de hasta 420 px.
+### Fixed
+- On mobile, "Copy image" no longer overflows the card: the buttons stack on screens up to 420 px wide.
 
 ## [1.1.0] - 2026-12-11
 
-### Añadido
-- Cada commit o merge a `main` publica una GitHub Release `vX.Y.Z` con las notas de esta sección del CHANGELOG.
+### Added
+- Every commit or merge to `main` publishes a GitHub Release `vX.Y.Z` with the notes from this CHANGELOG section.
 
-### Cambiado
-- Actions actualizadas a sus versiones mayores actuales (checkout v7, setup-node v7, upload-pages-artifact v5, deploy-pages v5), sin el aviso de Node 20 obsoleto.
+### Changed
+- Actions updated to their current major versions (checkout v7, setup-node v7, upload-pages-artifact v5, deploy-pages v5), without the deprecated Node 20 warning.
 
 ## [1.0.0] - 2026-12-11
 
-### Añadido
-- Generador de QR: pega un link y el código aparece al instante, generado en el navegador.
-- Descargar PNG (1024 × 1024) y copiar como imagen al portapapeles.
-- Interfaz en español e inglés con detección del idioma del navegador.
-- Modo claro y oscuro según el sistema.
-- Atajos de teclado: ⌘/Ctrl V pegar, ⌘/Ctrl S descargar, Enter copiar, Esc borrar.
-- Despliegue automático a GitHub Pages con validación de versión y CHANGELOG.
+### Added
+- QR code generator: paste a link and the code appears instantly, generated in the browser.
+- Download PNG (1024 × 1024) and copy as an image to the clipboard.
+- Interface in Spanish and English with browser language detection.
+- Light and dark mode following the system.
+- Keyboard shortcuts: ⌘/Ctrl V paste, ⌘/Ctrl S download, Enter copy, Esc clear.
+- Automatic deployment to GitHub Pages with version and CHANGELOG validation.
