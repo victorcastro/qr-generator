@@ -1,5 +1,6 @@
 import QRCode from 'qrcode';
 import { analyticsAvailable, initAnalytics, track, type InputMethod } from './analytics';
+import { createLinkField } from './components/link-field/link-field';
 import { clearAnalyticsCookies, readConsent, saveConsent, type Consent } from './consent';
 import { needsConsent } from './region';
 import { applyStatic, detectLang, saveLang, t, type Lang } from './i18n';
@@ -9,18 +10,12 @@ const QR_OPTS = { errorCorrectionLevel: 'M', margin: 4 } as const;
 const isMac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
-const input = $<HTMLInputElement>('url');
-const clearBtn = $<HTMLButtonElement>('clear');
-const hint = $<HTMLParagraphElement>('hint');
 const qrBox = $<HTMLDivElement>('qr');
 const qrCode = $<HTMLDivElement>('qr-code');
-const generateBtn = $<HTMLButtonElement>('generate');
 const downloadBtn = $<HTMLButtonElement>('download');
 const copyBtn = $<HTMLButtonElement>('copy');
 const status = $<HTMLParagraphElement>('status');
-const pasteBtn = $<HTMLButtonElement>('paste');
 const actionMsg = $<HTMLParagraphElement>('action-msg');
-const canReadClipboard = typeof navigator.clipboard?.readText === 'function';
 
 let lang: Lang = detectLang();
 let current: { url: string; host: string } | null = null;
@@ -30,8 +25,36 @@ let lastActionMsg: (() => string) | null = null;
 let lastHint: (() => string) | null = null;
 /** How the current field value got there, for the qr_generated event. */
 let inputMethod: InputMethod = 'typed';
-let fieldPastePending = false;
 const finePointer = matchMedia('(pointer: fine)');
+
+const field = createLinkField($('link-field'), {
+  onInput(pasted) {
+    inputMethod = pasted ? 'field_paste' : 'typed';
+    refresh();
+    if (pasted) generateIfPasted();
+  },
+  onNativePaste() {
+    flashKey('paste');
+    track('link_paste', { method: 'field' });
+  },
+  onButtonPaste() {
+    inputMethod = 'paste_button';
+    refresh();
+    flashKey('paste');
+    track('link_paste', { method: 'paste_button' });
+    generateIfPasted();
+  },
+  onButtonPasteError(reason) {
+    if (reason === 'clipboard_empty') setHint(() => t(lang).hintClipboardEmpty);
+    // Permission denied or unsupported: point to the native paste instead.
+    else setHint(() => t(lang).hintPasteDenied(isMac ? '⌘V' : 'Ctrl+V'));
+    track('paste_button_error', { reason });
+  },
+  onGenerate: () => void generate('button'),
+  onEnter: () => void (liveTarget() ? copy('enter') : generate('enter')),
+  onClear: () => clearField('button'),
+});
+const { input } = field;
 
 /* ---------- Input normalisation ---------- */
 
@@ -70,16 +93,13 @@ function parse(raw: string): Parsed {
 
 function setHint(fn: (() => string) | null, isError = false): void {
   lastHint = fn;
-  hint.textContent = fn ? fn() : '';
-  hint.classList.toggle('is-error', isError);
-  input.setAttribute('aria-invalid', String(isError));
+  field.setHint(fn ? fn() : '', isError);
 }
 
-/** One primary action at a time: Generate first, then Download and Copy. */
+/** With a code, the field drops Generate and Download and Copy wake up. */
 function setReady(ready: boolean): void {
-  generateBtn.hidden = ready;
-  generateBtn.disabled = !input.value.trim();
-  downloadBtn.hidden = copyBtn.hidden = !ready;
+  field.setHasCode(ready);
+  downloadBtn.disabled = copyBtn.disabled = !ready;
 }
 
 function showEmpty(): void {
@@ -91,14 +111,12 @@ function showEmpty(): void {
 
 /** The generated code, only while the field still holds the link it was made from. */
 function liveTarget(): { url: string; host: string } | null {
-  const p = parse(input.value);
+  const p = parse(field.value);
   return p.kind === 'ok' && current?.url === p.url ? current : null;
 }
 
 /** The field changed: drop a code or error that no longer matches. Never generates. */
 function refresh(): void {
-  clearBtn.hidden = !input.value;
-  pasteBtn.hidden = !!input.value || !canReadClipboard;
   setActionMsg(null);
   if (liveTarget()) return;
   setHint(null);
@@ -107,12 +125,12 @@ function refresh(): void {
 
 /** A pasted link is a clear request: generate it right away when it is valid. */
 function generateIfPasted(): void {
-  if (parse(input.value).kind === 'ok' && !liveTarget()) generate('paste');
+  if (parse(field.value).kind === 'ok' && !liveTarget()) generate('paste');
 }
 
 /** Make the code. Runs on paste, or when the visitor asks for it. */
 async function generate(method: 'button' | 'enter' | 'shortcut' | 'paste'): Promise<void> {
-  const parsed = parse(input.value);
+  const parsed = parse(field.value);
   if (parsed.kind === 'empty' || generating) return;
   if (parsed.kind === 'invalid') {
     showEmpty();
@@ -127,7 +145,7 @@ async function generate(method: 'button' | 'enter' | 'shortcut' | 'paste'): Prom
   try {
     const svg = await QRCode.toString(parsed.url, { ...QR_OPTS, margin: 0, type: 'svg', color: { dark: '#000000', light: '#00000000' } });
     // Ignore the result if the field changed while rendering.
-    const now = parse(input.value);
+    const now = parse(field.value);
     if (now.kind !== 'ok' || now.url !== parsed.url) return;
     current = { url: parsed.url, host: parsed.host };
     qrCode.innerHTML = svg;
@@ -246,7 +264,7 @@ function setActionMsg(fn: (() => string) | null): void {
 function clearField(method: 'button' | 'escape'): void {
   track('input_clear', { method });
   inputMethod = 'typed';
-  input.value = '';
+  field.value = '';
   refresh();
   input.focus();
   flashKey('clear');
@@ -267,56 +285,12 @@ function setLang(next: Lang, persist = false): void {
     b.setAttribute('aria-pressed', String(b.dataset.lang === next));
   });
   if (current) qrCode.setAttribute('aria-label', t(lang).qrAlt(current.host));
-  if (lastHint) hint.textContent = lastHint();
+  if (lastHint) field.setHint(lastHint(), input.getAttribute('aria-invalid') === 'true');
   if (lastActionMsg) actionMsg.textContent = lastActionMsg();
 }
 
 /* ---------- Wiring ---------- */
 
-input.addEventListener('input', () => {
-  const pasted = fieldPastePending;
-  inputMethod = pasted ? 'field_paste' : 'typed';
-  fieldPastePending = false;
-  refresh();
-  if (pasted) generateIfPasted();
-});
-
-clearBtn.addEventListener('click', () => clearField('button'));
-
-pasteBtn.addEventListener('click', async () => {
-  try {
-    const text = (await navigator.clipboard.readText()).trim();
-    if (!text) {
-      setHint(() => t(lang).hintClipboardEmpty);
-      track('paste_button_error', { reason: 'clipboard_empty' });
-      input.focus();
-      return;
-    }
-    inputMethod = 'paste_button';
-    input.value = text;
-    input.focus();
-    refresh();
-    flashKey('paste');
-    track('link_paste', { method: 'paste_button' });
-    generateIfPasted();
-  } catch {
-    // Permission denied or unsupported: point to the native paste instead.
-    setHint(() => t(lang).hintPasteDenied(isMac ? '⌘V' : 'Ctrl+V'));
-    track('paste_button_error', { reason: 'permission_denied' });
-    input.focus();
-  }
-});
-
-input.addEventListener('keydown', (e) => {
-  if (e.key === 'Enter' && !e.isComposing) {
-    e.preventDefault();
-    if (e.repeat) return;
-    if (liveTarget()) copy('enter');
-    else generate('enter');
-  }
-});
-
-generateBtn.addEventListener('click', () => generate('button'));
 downloadBtn.addEventListener('click', () => download('button'));
 copyBtn.addEventListener('click', () => copy('button'));
 
@@ -336,7 +310,7 @@ document.addEventListener('paste', (e) => {
   if (!text) return;
   e.preventDefault();
   inputMethod = 'global_shortcut';
-  input.value = text.trim();
+  field.value = text.trim();
   input.focus();
   refresh();
   flashKey('paste');
@@ -345,7 +319,7 @@ document.addEventListener('paste', (e) => {
 });
 
 document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape' && input.value) {
+  if (e.key === 'Escape' && field.value) {
     clearField('escape');
     return;
   }
@@ -355,12 +329,6 @@ document.addEventListener('keydown', (e) => {
     if (liveTarget()) download('shortcut');
     else generate('shortcut');
   }
-});
-
-input.addEventListener('paste', () => {
-  fieldPastePending = true;
-  flashKey('paste');
-  track('link_paste', { method: 'field' });
 });
 
 document.querySelectorAll<HTMLElement>('kbd[data-mod]').forEach((k) => (k.textContent = isMac ? '⌘' : 'Ctrl'));
@@ -411,5 +379,4 @@ if (analyticsAvailable()) {
   cookieSettings.hidden = true;
 }
 setLang(lang);
-pasteBtn.hidden = !canReadClipboard;
 refresh();

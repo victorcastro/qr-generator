@@ -6,7 +6,8 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y e
 ## [1.3.0] - 2026-12-11
 
 ### Cambiado
-- El QR ya no se genera mientras se escribe: se pide con el botón «Generar QR» o con Enter. Al pegar un link válido se genera al instante. Con el código ya generado, Enter copia la imagen.
+- El QR ya no se genera mientras se escribe: se pide con el botón «Generar» o con Enter. Al pegar un link válido se genera al instante. Con el código ya generado, Enter copia la imagen.
+- El botón «Generar» está dentro del campo, y el campo ya no lleva el icono de link a la izquierda.
 - `qr_generated` se envía una vez por cada generación pedida, con el parámetro `method` (`button`, `enter`, `shortcut` o `paste`). `input_error` solo se envía al intentar generar.
 
 ### Corregido
