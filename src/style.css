@@ -259,14 +259,26 @@ input[aria-invalid='true']:focus {
 .paste-btn {
   position: absolute;
   right: 7px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   height: 32px;
-  padding: 0 12px;
+  padding: 0 12px 0 10px;
   border: 1px solid var(--line-strong);
   border-radius: 7px;
   background: var(--surface-2);
   font-size: 14px;
   font-weight: 600;
   cursor: pointer;
+}
+
+.paste-btn svg {
+  width: 16px;
+  height: 16px;
+}
+
+.field:has(.paste-btn:not([hidden])) input {
+  padding-right: 108px;
 }
 
 .paste-btn:hover {

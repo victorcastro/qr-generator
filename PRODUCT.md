@@ -20,14 +20,16 @@ Paste a link and get a QR code you can download as a PNG or copy as an image to 
 
 ## Positioning
 
-A free, open-source generator that runs entirely in the browser. The link never leaves the device: no tracking, no redirect shorteners, no ads, no expiring "dynamic" codes. The public repository lets anyone check that.
+A free, open-source generator that runs entirely in the browser. The link never leaves the device: no redirect shorteners, no ads, no expiring "dynamic" codes. The public repository lets anyone check that.
+
+Analytics (decided 2026-12-11): Google Tag Manager (`GTM-M49RDSK6`) loads Google Analytics 4 (`G-T3RVDFZNWS`), which counts visits and anonymous action events only. It must never receive the pasted link or its host, ad signals stay off, and it is skipped under Do Not Track / Global Privacy Control.
 
 ## Capabilities and Constraints
 
 - Input: a URL (text field, paste-first).
 - Output: a QR code shown in the page, **Download PNG** and **Copy image** (Clipboard API, with a fallback where it is unsupported).
 - v1 scope is deliberately limited to these. Undecided for later: SVG export, size/color controls, arbitrary text.
-- QR generation is client-side and has no third-party network calls at runtime.
+- QR generation is client-side; the only third-party runtime call is Google Tag Manager (production build only), which never carries user content.
 - Interface in Spanish and English: detect the browser language and allow switching.
 - Hosted under a GitHub Pages project path (assets must resolve under a base path).
 
@@ -42,6 +44,6 @@ None. Do not invent usage numbers, testimonials or user counts.
 ## Product Principles
 
 1. Pasting is the whole interface: the QR appears without extra steps.
-2. Private by construction: everything happens locally, and saying so is a claim the code proves.
+2. Private by construction: the link never leaves the device, and saying so is a claim the code proves. Analytics counts actions, never content.
 3. The output is the product: the code must scan reliably and come out crisp at a usable resolution.
 4. Nothing to learn or sign up for: free, no account, no ads.
