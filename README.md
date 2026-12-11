@@ -12,8 +12,8 @@ Se envían como `dataLayer.push({ event, ...parámetros })`. Solo llevan valores
 
 | Evento | Parámetros | Cuándo |
 |---|---|---|
-| `qr_generated` | `input_method`: `typed` · `field_paste` · `global_shortcut` · `paste_button`; `scheme_added`: `yes` · `no` | Aparece un QR nuevo y el campo deja de cambiar (1,2 s) |
-| `input_error` | `reason`: `invalid` · `too_long` | El campo queda en un valor que no genera QR |
+| `qr_generated` | `method`: `button` · `enter` · `shortcut` · `paste`; `input_method`: `typed` · `field_paste` · `global_shortcut` · `paste_button`; `scheme_added`: `yes` · `no` | Se pega un link válido, o se genera con el botón, Enter o ⌘/Ctrl+S |
+| `input_error` | `reason`: `invalid` · `too_long` | Se intenta generar con un valor que no sirve |
 | `link_paste` | `method`: `field` · `global_shortcut` · `paste_button` | Se pega un link |
 | `paste_button_error` | `reason`: `clipboard_empty` · `permission_denied` | El botón «Pegar» no pudo leer el portapapeles |
 | `qr_download` | `method`: `button` · `shortcut` | Se descarga el PNG |
@@ -39,7 +39,8 @@ Se envían como `dataLayer.push({ event, ...parámetros })`. Solo llevan valores
 |---|---|---|
 | Pegar desde cualquier parte | ⌘ V | Ctrl V |
 | Descargar PNG | ⌘ S | Ctrl S |
-| Copiar imagen (con el foco en el campo) | Enter | Enter |
+| Generar el QR (con el foco en el campo) | Enter | Enter |
+| Copiar imagen (con el QR ya generado) | Enter | Enter |
 | Borrar el campo | Esc | Esc |
 
 ## Desarrollo

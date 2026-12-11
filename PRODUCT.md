@@ -43,7 +43,7 @@ None. Do not invent usage numbers, testimonials or user counts.
 
 ## Product Principles
 
-1. Pasting is the whole interface: the QR appears without extra steps.
+1. Pasting is the shortest path: a valid pasted link generates at once. Typed links wait for Generate or Enter, so each generation can be counted.
 2. Private by construction: the link never leaves the device, and saying so is a claim the code proves. Analytics counts actions, never content.
 3. The output is the product: the code must scan reliably and come out crisp at a usable resolution.
 4. Nothing to learn or sign up for: free, no account, no ads.

@@ -14,6 +14,7 @@ const clearBtn = $<HTMLButtonElement>('clear');
 const hint = $<HTMLParagraphElement>('hint');
 const qrBox = $<HTMLDivElement>('qr');
 const qrCode = $<HTMLDivElement>('qr-code');
+const generateBtn = $<HTMLButtonElement>('generate');
 const downloadBtn = $<HTMLButtonElement>('download');
 const copyBtn = $<HTMLButtonElement>('copy');
 const status = $<HTMLParagraphElement>('status');
@@ -23,21 +24,14 @@ const canReadClipboard = typeof navigator.clipboard?.readText === 'function';
 
 let lang: Lang = detectLang();
 let current: { url: string; host: string } | null = null;
-let pendingTimer = 0;
+let generating = false;
 const doneTimers = new Map<HTMLButtonElement, number>();
 let lastActionMsg: (() => string) | null = null;
 let lastHint: (() => string) | null = null;
 /** How the current field value got there, for the qr_generated event. */
 let inputMethod: InputMethod = 'typed';
 let fieldPastePending = false;
-let settleTimer = 0;
-const SETTLE_MS = 1200;
-
-/** Report the field's outcome once it stops changing, so typing doesn't spam events. */
-function trackWhenSettled(fire: () => void): void {
-  window.clearTimeout(settleTimer);
-  settleTimer = window.setTimeout(fire, SETTLE_MS);
-}
+const finePointer = matchMedia('(pointer: fine)');
 
 /* ---------- Input normalisation ---------- */
 
@@ -81,9 +75,11 @@ function setHint(fn: (() => string) | null, isError = false): void {
   input.setAttribute('aria-invalid', String(isError));
 }
 
+/** One primary action at a time: Generate first, then Download and Copy. */
 function setReady(ready: boolean): void {
-  downloadBtn.disabled = !ready;
-  copyBtn.disabled = !ready;
+  generateBtn.hidden = ready;
+  generateBtn.disabled = !input.value.trim();
+  downloadBtn.hidden = copyBtn.hidden = !ready;
 }
 
 function showEmpty(): void {
@@ -93,55 +89,68 @@ function showEmpty(): void {
   setReady(false);
 }
 
-async function render(): Promise<void> {
-  const parsed = parse(input.value);
+/** The generated code, only while the field still holds the link it was made from. */
+function liveTarget(): { url: string; host: string } | null {
+  const p = parse(input.value);
+  return p.kind === 'ok' && current?.url === p.url ? current : null;
+}
+
+/** The field changed: drop a code or error that no longer matches. Never generates. */
+function refresh(): void {
   clearBtn.hidden = !input.value;
   pasteBtn.hidden = !!input.value || !canReadClipboard;
   setActionMsg(null);
+  if (liveTarget()) return;
+  setHint(null);
+  showEmpty();
+}
 
-  if (parsed.kind === 'empty') {
-    setHint(null);
-    showEmpty();
-    return;
-  }
+/** A pasted link is a clear request: generate it right away when it is valid. */
+function generateIfPasted(): void {
+  if (parse(input.value).kind === 'ok' && !liveTarget()) generate('paste');
+}
+
+/** Make the code. Runs on paste, or when the visitor asks for it. */
+async function generate(method: 'button' | 'enter' | 'shortcut' | 'paste'): Promise<void> {
+  const parsed = parse(input.value);
+  if (parsed.kind === 'empty' || generating) return;
   if (parsed.kind === 'invalid') {
-    setHint(() => t(lang).errInvalid, true);
-    trackWhenSettled(() => track('input_error', { reason: 'invalid' }));
     showEmpty();
+    setHint(() => t(lang).errInvalid, true);
     qrBox.dataset.state = 'error';
+    track('input_error', { reason: 'invalid' });
+    input.focus();
     return;
   }
 
+  generating = true;
   try {
     const svg = await QRCode.toString(parsed.url, { ...QR_OPTS, margin: 0, type: 'svg', color: { dark: '#000000', light: '#00000000' } });
-    // Ignore stale results if the field changed while rendering.
-    if (parse(input.value).kind !== 'ok' || (parse(input.value) as { url: string }).url !== parsed.url) return;
-    const isNew = current?.url !== parsed.url;
+    // Ignore the result if the field changed while rendering.
+    const now = parse(input.value);
+    if (now.kind !== 'ok' || now.url !== parsed.url) return;
     current = { url: parsed.url, host: parsed.host };
     qrCode.innerHTML = svg;
     qrCode.setAttribute('aria-label', t(lang).qrAlt(parsed.host));
     qrBox.dataset.state = 'ready';
-    if (isNew) {
-      const method = inputMethod;
-      const scheme_added = parsed.addedScheme ? 'yes' : 'no';
-      trackWhenSettled(() => track('qr_generated', { input_method: method, scheme_added }));
-      qrCode.classList.remove('settle');
-      void qrCode.offsetWidth; // restart the settle animation
-      qrCode.classList.add('settle');
-    }
+    qrCode.classList.remove('settle');
+    void qrCode.offsetWidth; // restart the settle animation
+    qrCode.classList.add('settle');
     setReady(true);
     setHint(parsed.addedScheme ? () => t(lang).hintScheme(parsed.url) : null);
+    track('qr_generated', { method, input_method: inputMethod, scheme_added: parsed.addedScheme ? 'yes' : 'no' });
+    announce(t(lang).statusGenerated);
+    // Keyboard users stay in the field (Enter now copies); touch users get the keyboard out of the way.
+    if (finePointer.matches) input.focus();
+    else input.blur();
   } catch {
-    setHint(() => t(lang).errTooLong, true);
-    trackWhenSettled(() => track('input_error', { reason: 'too_long' }));
     showEmpty();
+    setHint(() => t(lang).errTooLong, true);
     qrBox.dataset.state = 'error';
+    track('input_error', { reason: 'too_long' });
+  } finally {
+    generating = false;
   }
-}
-
-function scheduleRender(): void {
-  window.clearTimeout(pendingTimer);
-  pendingTimer = window.setTimeout(render, 90);
 }
 
 /* ---------- Export ---------- */
@@ -159,20 +168,6 @@ function pngBlob(url: string): Promise<Blob> {
 function fileName(host: string): string {
   const safe = host.replace(/^www\./, '').replace(/[^a-z\d.-]+/gi, '-').slice(0, 60) || 'link';
   return `qr-${safe}.png`;
-}
-
-/**
- * What the field holds right now. Read synchronously so an action fired inside
- * the render debounce never exports the previous code (and Safari keeps the gesture).
- */
-function liveTarget(): { url: string; host: string } | null {
-  const p = parse(input.value);
-  if (p.kind !== 'ok') return null;
-  if (current?.url !== p.url) {
-    window.clearTimeout(pendingTimer);
-    render();
-  }
-  return { url: p.url, host: p.host };
 }
 
 async function download(method: 'button' | 'shortcut'): Promise<void> {
@@ -250,10 +245,9 @@ function setActionMsg(fn: (() => string) | null): void {
 
 function clearField(method: 'button' | 'escape'): void {
   track('input_clear', { method });
-  window.clearTimeout(settleTimer);
   inputMethod = 'typed';
   input.value = '';
-  render();
+  refresh();
   input.focus();
   flashKey('clear');
 }
@@ -280,9 +274,11 @@ function setLang(next: Lang, persist = false): void {
 /* ---------- Wiring ---------- */
 
 input.addEventListener('input', () => {
-  inputMethod = fieldPastePending ? 'field_paste' : 'typed';
+  const pasted = fieldPastePending;
+  inputMethod = pasted ? 'field_paste' : 'typed';
   fieldPastePending = false;
-  scheduleRender();
+  refresh();
+  if (pasted) generateIfPasted();
 });
 
 clearBtn.addEventListener('click', () => clearField('button'));
@@ -299,9 +295,10 @@ pasteBtn.addEventListener('click', async () => {
     inputMethod = 'paste_button';
     input.value = text;
     input.focus();
-    render();
+    refresh();
     flashKey('paste');
     track('link_paste', { method: 'paste_button' });
+    generateIfPasted();
   } catch {
     // Permission denied or unsupported: point to the native paste instead.
     setHint(() => t(lang).hintPasteDenied(isMac ? '⌘V' : 'Ctrl+V'));
@@ -313,10 +310,13 @@ pasteBtn.addEventListener('click', async () => {
 input.addEventListener('keydown', (e) => {
   if (e.key === 'Enter' && !e.isComposing) {
     e.preventDefault();
-    copy('enter');
+    if (e.repeat) return;
+    if (liveTarget()) copy('enter');
+    else generate('enter');
   }
 });
 
+generateBtn.addEventListener('click', () => generate('button'));
 downloadBtn.addEventListener('click', () => download('button'));
 copyBtn.addEventListener('click', () => copy('button'));
 
@@ -338,9 +338,10 @@ document.addEventListener('paste', (e) => {
   inputMethod = 'global_shortcut';
   input.value = text.trim();
   input.focus();
-  render();
+  refresh();
   flashKey('paste');
   track('link_paste', { method: 'global_shortcut' });
+  generateIfPasted();
 });
 
 document.addEventListener('keydown', (e) => {
@@ -351,7 +352,8 @@ document.addEventListener('keydown', (e) => {
   const mod = isMac ? e.metaKey : e.ctrlKey;
   if (mod && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 's') {
     e.preventDefault();
-    download('shortcut');
+    if (liveTarget()) download('shortcut');
+    else generate('shortcut');
   }
 });
 
@@ -410,4 +412,4 @@ if (analyticsAvailable()) {
 }
 setLang(lang);
 pasteBtn.hidden = !canReadClipboard;
-if (input.value) render();
+refresh();

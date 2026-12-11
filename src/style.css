@@ -410,6 +410,14 @@ input[aria-invalid='true']:focus {
   gap: 10px;
 }
 
+.actions [hidden] {
+  display: none;
+}
+
+.btn-generate {
+  grid-column: 1 / -1;
+}
+
 .btn {
   display: inline-flex;
   align-items: center;
